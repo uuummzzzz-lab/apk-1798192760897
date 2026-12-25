@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kamera CEXY</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;padding:6px 14px}
+header button{min-width:52px;height:36px;border-radius:18px;background:#1c1c1e;font-size:13px}
+.on{color:#ffd60a!important}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#frame{position:relative;overflow:hidden;background:#111}
+video{width:100%;height:100%;object-fit:cover}
+#grid{position:absolute;inset:0;display:none;pointer-events:none;background:
+linear-gradient(90deg,transparent 33.2%,#fff6 33.3%,transparent 33.6%,transparent 66.4%,#fff6 66.6%,transparent 66.8%),
+linear-gradient(transparent 33.2%,#fff6 33.3%,transparent 33.6%,transparent 66.4%,#fff6 66.6%,transparent 66.8%)}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:200;pointer-events:none}
+#msg{position:absolute;left:16px;right:16px;top:12px;text-align:center;font-size:13px;line-height:1.4;background:#000c;padding:9px;border-radius:12px;display:none}
+#zoom{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#0006;padding:4px;border-radius:30px}
+#zoom button{width:38px;height:38px;border-radius:50%;background:#0008;font-size:12px;font-weight:600}
+#zoom button.on{transform:scale(1.12)}
+#modes{display:flex;justify-content:center;gap:28px;padding:10px;font-size:14px;font-weight:600}
+footer{display:flex;justify-content:space-between;align-items:center;padding:4px 28px 16px}
+#thumb,#flip{width:52px;height:52px;border-radius:50%;background:#1c1c1e;overflow:hidden;font-size:24px}
+#thumb{border-radius:10px}
+#thumb>*{width:100%;height:100%;object-fit:cover}
+#shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;padding:4px}
+#shutter i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:.2s}
+.video #shutter i{background:#ff3b30}
+.rec #shutter i{border-radius:8px;transform:scale(.55)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+#viewer{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#media>*{max-width:100%;max-height:100%;width:auto;height:auto}
+#viewer nav{display:flex;justify-content:space-around;padding:16px;color:#0a84ff}
+#viewer a{color:inherit;text-decoration:none}
+#gate,#set{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;overflow:auto}
+#set{display:none;justify-content:flex-start;padding-top:calc(20px + env(safe-area-inset-top))}
+#gate{text-align:center}
+#gate a,#gate button,#done{display:block;padding:15px;border-radius:14px;font-weight:600;text-decoration:none;color:#fff;background:#1c1c1e}
+#gate a.wa{background:#128c4b}#gate a.tt{background:#fe2c55}
+#gate button{background:#ffd60a;color:#000}#gate button:disabled{opacity:.35}
+.row{display:flex;justify-content:space-between;align-items:center;background:#1c1c1e;border-radius:12px;padding:13px 14px}
+.row select{background:#2c2c2e;color:#fff;border:0;border-radius:8px;padding:6px}
+.row input{width:22px;height:22px;accent-color:#30d158}
+svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:middle}
+header{padding:8px 20px;align-items:center}header button{min-width:40px;background:none}
+#pro,#tools{display:flex;justify-content:space-between;align-items:center;padding:8px 20px}
+#pro button{font-size:12px;min-width:40px}#pro small{display:block;color:#888}
+#range{margin:0 24px;accent-color:#ffd60a}
+footer span{color:#777;letter-spacing:3px}
+#modeBtn{width:52px;height:52px;border-radius:50%;border:2px solid #fff}
+.video #modeBtn{background:#ff3b30}
+#thumb{border-radius:50%}
+#shutter{border-color:#999}
+#menu{position:absolute;inset:0 0 auto;display:none;grid-template-columns:repeat(4,1fr);gap:18px 4px;padding:18px 8px;background:#000e;z-index:2}
+#menu button{font-size:11px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#menu b{font-size:22px;font-weight:400;height:26px}
+#vig,#mark{position:absolute;pointer-events:none;display:none}
+#vig{inset:0;background:radial-gradient(circle,transparent 45%,#000b)}
+#mark{left:4%;bottom:70px;font-weight:700;text-shadow:0 1px 3px #000}
+#gate{background:#fff radial-gradient(#0003 1.5px,transparent 2px) 0 0/10px 10px;color:#000;font-family:Bangers,Impact,sans-serif;letter-spacing:1px;gap:18px}
+#gate h1{font-size:48px;line-height:1;transform:rotate(-3deg);text-shadow:3px 3px #fff,6px 6px #000}
+#gate p{position:relative;background:#fff;border:3px solid #000;border-radius:50%;padding:28px 34px;font-size:22px}
+#gate p:after{content:"";position:absolute;left:28%;bottom:-18px;border:9px solid transparent;border-top:12px solid #000}
+#gate a,#gate a.wa,#gate a.tt,#gate button{border:3px solid #000;border-radius:4px;box-shadow:6px 6px #000;font:22px Bangers,Impact,sans-serif;letter-spacing:1px;background:#fff;color:#000}
+#gate a.tt{background:#000;color:#fff;box-shadow:6px 6px #888}
+#gate a:active,#gate button:active{transform:translate(4px,4px);box-shadow:none}
+#msg{position:fixed;z-index:30;top:calc(70px + env(safe-area-inset-top))}
+#media{padding:8px}#media>*{width:100%;height:100%;object-fit:contain}
+#viewer nav{gap:10px;padding:8px 14px 14px}
+#viewer nav button,#viewer nav a{flex:1;text-align:center;padding:16px 6px;background:#fff radial-gradient(#0002 1.5px,transparent 2px) 0 0/8px 8px;color:#000;border:3px solid #000;border-radius:6px;box-shadow:0 0 0 2px #fff,5px 5px 0 2px #888;font:22px Bangers,Impact,sans-serif;letter-spacing:1px}
+#viewer nav :active{transform:translate(3px,3px)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&display=swap">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="ratioBtn" aria-label="Rasio">4:3</button>
+    <button id="timerBtn" aria-label="Timer"><svg viewBox="0 0 24 24"><circle cx="13" cy="12" r="8"/><path d="M13 8v4h4M2 9v6"/></svg></button>
+    <button id="fxBtn" aria-label="Filter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><circle cx="8" cy="15" r="5"/><circle cx="16" cy="15" r="5"/></svg></button>
+    <button id="liveBtn" aria-label="Foto live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="10.5" stroke-dasharray="1 3"/></svg></button>
+    <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/></svg></button>
+  </header>
+  <div id="stage">
+    <div id="frame"><video id="v" autoplay playsinline muted></video><div id="grid"></div><div id="vig"></div><div id="mark">Kamera CEXY</div><div id="count"></div></div>
+    <div id="menu"></div>
+    <div id="zoom">
+      <button data-z="0.5">0,5</button><button data-z="1" class="on">1×</button><button data-z="2">2</button><button data-z="3">3</button>
+    </div>
+  </div>
+  <input type="range" id="range" hidden>
+  <div id="pro">
+    <button data-p="sce">SCE<small>Asli</small></button><button data-p="exposureTime">S<small>Auto</small></button><button data-p="iso">ISO<small>Auto</small></button><button data-p="focusDistance">F<small>Auto</small></button><button data-p="colorTemperature">WB<small>Auto</small></button><button data-p="reset" aria-label="Atur ulang">&#8635;</button>
+  </div>
+  <div id="tools">
+    <button id="flashBtn" aria-label="Flash"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-13h-6z"/></svg></button>
+    <button id="bookBtn" aria-label="Galeri filter"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M11 16l3-6 3 6z"/></svg></button>
+    <button data-p="exposureCompensation" aria-label="Kecerahan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 16 5-5"/></svg></button>
+    <button id="proBtn" class="on" aria-label="Mode Pro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M14 3 9 12M22 11H11M17 20l-5-9M10 21l5-9M2 13h11M7 4l5 9"/></svg></button>
+    <button id="flip" aria-label="Balik kamera"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 11a3 3 0 0 1 6 0M15 13a3 3 0 0 1-6 0"/></svg></button>
+  </div>
+  <footer>
+    <button id="modeBtn" aria-label="Foto atau video"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/></svg></button><span>...</span>
+    <button id="shutter" aria-label="Jepret"><i></i></button><span>...</span>
+    <button id="thumb" aria-label="Galeri"></button>
+  </footer>
+</div>
+<div id="msg"></div>
+<div id="flash"></div>
+<div id="gate">
+  <h1>KAMERA CEXY!</h1>
+  <p>HEI, KAMU! Ikuti dulu saluran dan TikTok kami ya!</p>
+  <a class="wa" target="_blank" rel="noopener" href="https://whatsapp.com/channel/0029Vb9UIhl8qIzrm4cZYC0A">Ikuti saluran WhatsApp</a>
+  <a class="tt" target="_blank" rel="noopener" href="https://www.tiktok.com/@cexystecu?_r=1&_t=ZS-9CTB23MnK58">Ikuti TikTok</a>
+  <button id="enter">Nanti</button>
+</div>
+<div id="set">
+  <h2>Setelan</h2>
+  <label class="row">Sentuh untuk memotret<input type="checkbox" id="sTouch"></label>
+  <label class="row">Tanda air<input type="checkbox" id="sMark"></label>
+  <label class="row">Vinyet<input type="checkbox" id="sVig"></label>
+  <label class="row">Foto live<input type="checkbox" id="sLive"></label>
+  <label class="row">Grid<input type="checkbox" id="sGrid"></label>
+  <label class="row">Cerminkan kamera depan<input type="checkbox" id="sMirror"></label>
+  <label class="row">Suara jepret<input type="checkbox" id="sSound"></label>
+  <label class="row">Rasio<select id="sRatio"><option value="0.5625">9:16</option><option value="0.75">3:4</option><option value="1">1:1</option></select></label>
+  <label class="row">Timer<select id="sTimer"><option value="0">Mati</option><option value="3">3 detik</option><option value="10">10 detik</option></select></label>
+  <label class="row">Kualitas<select id="sRes"><option value="2160">Maksimal (hingga 4K)</option><option value="1080">Full HD 1080p</option><option value="720">HD 720p</option></select></label>
+  <button id="done">Selesai</button>
+</div>
+<div id="viewer">
+  <div id="media"></div>
+  <nav id="liveNav"><button id="play">Putar LIVE</button><a id="saveLive">Simpan video LIVE</a></nav>
+  <nav><button id="ai">AI HD</button><button id="close">Kembali</button><button id="share">Bagikan</button><button id="save">Simpan</button></nav>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const v = $('#v');
+let stream, track, facing = 'environment', zoom = 1, crop = 1, mode = 'photo';
+let opt = { sLive: false, sGrid: false, sMirror: true, sSound: true, sRatio: '0.75', sTouch: false, sMark: false, sVig: false, sTimer: '0', sRes: '2160' };
+try { Object.assign(opt, JSON.parse(localStorage.getItem('cexyCam2'))); } catch (e) {}
+let ratio = 9/16, timer = 0, flash = false, busy = false, rec = null, last = null, ultraId = null, onUltra = false, mainId = null;
+
+function say(t, ms = 3500) {
+  const m = $('#msg'); m.textContent = t; m.style.display = 'block';
+  clearTimeout(say.t); if (ms) say.t = setTimeout(() => m.style.display = 'none', ms);
+}
+function layout() {
+  const s = $('#stage'), w = s.clientWidth, h = s.clientHeight;
+  const fw = Math.min(w, h * ratio);
+  $('#frame').style.width = fw + 'px';
+  $('#frame').style.height = fw / ratio + 'px';
+}
+const mirrored = () => facing === 'user' && opt.sMirror;
+function paint() {
+  v.style.transform = `scale(${mirrored() ? -crop : crop},${crop})`;
+  document.querySelectorAll('#zoom button').forEach(b => b.classList.toggle('on', +b.dataset.z === zoom));
+}
+async function open(deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const video = { width: { ideal: opt.sRes * 16 / 9 }, height: { ideal: +opt.sRes }, frameRate: { ideal: 30 } };
+  if (deviceId) video.deviceId = { exact: deviceId }; else video.facingMode = facing;
+  stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  track = stream.getVideoTracks()[0];
+  track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  v.srcObject = stream;
+  await v.play();
+}
+async function findUltra() {
+  const list = await navigator.mediaDevices.enumerateDevices();
+  const d = list.find(d => d.kind === 'videoinput' && /ultra|0[.,]5/i.test(d.label) && !/front|depan/i.test(d.label));
+  ultraId = d ? d.deviceId : null;
+}
+const caps = () => (track && track.getCapabilities) ? track.getCapabilities() : {};
+
+async function setZoom(z) {
+  if (busy || rec) return say('Ganti zoom setelah selesai merekam.');
+  busy = true;
+  try {
+    if (z < 1) {
+      if (facing === 'user') return say('0,5× hanya untuk kamera belakang.');
+      const c = caps().zoom;
+      let saved = null;
+      try { saved = localStorage.getItem('cexyUltra'); } catch (e) {}
+      const rear = (await navigator.mediaDevices.enumerateDevices())
+        .filter(d => d.kind === 'videoinput' && d.deviceId && !/front|depan|user/i.test(d.label));
+      const has = id => rear.some(d => d.deviceId === id);
+      if (!onUltra && c && c.min < 1) {
+        await track.applyConstraints({ advanced: [{ zoom: Math.max(z, c.min) }] }); crop = 1;
+      } else {
+        if (!onUltra) mainId = track.getSettings().deviceId;
+        const others = rear.filter(d => d.deviceId !== mainId).map(d => d.deviceId);
+        if (!others.length) return say('HP atau browser ini hanya memberi akses 1 lensa belakang, jadi 0,5× tidak bisa.', 5000);
+        let id;
+        if (onUltra) id = others[(others.indexOf(track.getSettings().deviceId) + 1) % others.length];
+        else id = has(saved) && saved !== mainId ? saved : ultraId || others[0];
+        onUltra = true;
+        await open(id); crop = 1;
+        try { localStorage.setItem('cexyUltra', id); } catch (e) {}
+        if (others.length > 1) say('Belum lebih lebar? Tekan 0,5 lagi untuk ganti lensa.', 4000);
+      }
+    } else {
+      if (onUltra) { await open(); onUltra = false; }
+      const c = caps().zoom;
+      if (c && c.max >= z && c.min <= z) { await track.applyConstraints({ advanced: [{ zoom: z }] }); crop = 1; }
+      else crop = z; // zoom digital
+    }
+    zoom = z; paint();
+  } catch (e) {
+    say('Zoom gagal, kembali ke 1×.');
+    await open().catch(() => {}); onUltra = false; zoom = 1; crop = 1; paint();
+  } finally { busy = false; }
+}
+async function start() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return say('Kamera butuh link https. Unggah file ini ke hosting, lalu buka di Safari atau Chrome.', 0);
+  try {
+    await open(); zoom = 1; crop = 1; onUltra = false;
+    await findUltra(); paint(); $('#msg').style.display = 'none';
+  } catch (e) {
+    say(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu muat ulang.'
+      : 'Kamera tidak bisa dibuka. Tutup aplikasi lain yang memakai kamera, lalu muat ulang.', 0);
+  }
+}
+// gambar frame sesuai rasio & zoom, sama dengan yang terlihat di layar
+function draw(cv, src = v, vw = v.videoWidth, vh = v.videoHeight) {
+  const x = cv.getContext('2d');
+  let w = Math.min(vw, vh * ratio), h = w / ratio;
+  w /= crop; h /= crop;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  if (mirrored()) { x.translate(cv.width, 0); x.scale(-1, 1); }
+  x.imageSmoothingQuality = 'high';
+  x.filter = v.style.filter || 'none';
+  x.drawImage(src, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, cv.width, cv.height);
+  x.filter = 'none';
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const W = cv.width, H = cv.height;
+  if (opt.sVig) {
+    const g = x.createRadialGradient(W / 2, H / 2, W * .35, W / 2, H / 2, H * .7);
+    g.addColorStop(0, '#0000'); g.addColorStop(1, 'rgba(0,0,0,.7)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  if (opt.sMark) { x.fillStyle = '#fff'; x.font = `bold ${W / 22}px sans-serif`; x.fillText('Kamera CEXY', W * .04, H * .96); }
+}
+function canvas(vw = v.videoWidth, vh = v.videoHeight, max = 1080) {
+  const c = document.createElement('canvas');
+  const w = Math.min(vw, vh * ratio), k = Math.min(1, max / w);
+  c.width = Math.round(w * k / 2) * 2; c.height = Math.round(w * k / ratio / 2) * 2;
+  return c;
+}
+// foto dari sensor (resolusi penuh) kalau browser mendukung, kalau tidak dari video
+async function shot() {
+  if (window.ImageCapture && opt.sRes === '2160') {
+    try {
+      const blob = await Promise.race([new ImageCapture(track).takePhoto(), new Promise((_, no) => setTimeout(no, 4000))]);
+      const img = await createImageBitmap(blob);
+      // pakai hanya kalau memang lebih besar dari frame video
+      if (img.width * img.height > v.videoWidth * v.videoHeight) {
+        const c = canvas(img.width, img.height, 4096); draw(c, img, img.width, img.height);
+        return c;
+      }
+    } catch (e) {}
+  }
+  return stack();
+}
+// gabungkan 8 frame supaya bintik (noise) berkurang, lalu pertajam tipis
+async function stack() {
+  const c = canvas(v.videoWidth, v.videoHeight, 4096), tmp = canvas(v.videoWidth, v.videoHeight, 4096);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  say('Tahan HP, jangan bergerak', 0);
+  for (let i = 0; i < 12; i++) {
+    draw(tmp);
+    x.globalAlpha = 1 / (i + 1); x.drawImage(tmp, 0, 0);
+    await wait(70);
+  }
+  x.globalAlpha = 1;
+  $('#msg').style.display = 'none';
+  return c;
+}
+// hilangkan bintik tanpa mengaburkan garis tepi, lalu pertajam tipis
+function smooth(c) {
+  const x = c.getContext('2d'), w = c.width, h = c.height;
+  const img = x.getImageData(0, 0, w, h), d = img.data, o = new Uint8ClampedArray(d), row = w * 4;
+  const near = [-row - 4, -row, -row + 4, -4, 4, row - 4, row, row + 4];
+  for (let y = 1; y < h - 1; y++)
+    for (let i = y * row + 4, end = y * row + row - 4; i < end; i += 4)
+      for (let k = i; k < i + 3; k++) {
+        const v0 = o[k];
+        let sum = v0 * 2, n = 2;
+        for (let j = 0; j < 8; j++) {
+          const q = o[k + near[j]];
+          if (q - v0 < 16 && v0 - q < 16) { sum += q; n++; }
+        }
+        d[k] = sum / n;
+      }
+  x.putImageData(img, 0, 0);
+  if (fxName !== 'Penghalus') sharpen(x, w, h);
+}
+function sharpen(x, w, h) {
+  const img = x.getImageData(0, 0, w, h), d = img.data, o = new Uint8ClampedArray(d), row = w * 4;
+  for (let y = 1; y < h - 1; y++)
+    for (let i = y * row + 4, end = y * row + row - 4; i < end; i += 4)
+      for (let k = i; k < i + 3; k++) {
+        const diff = o[k] - (o[k - 4] + o[k + 4] + o[k - row] + o[k + row]) / 4;
+        if (diff > 5 || diff < -5) d[k] = o[k] + diff * .5; // selisih kecil = bintik, dibiarkan
+      }
+  x.putImageData(img, 0, 0);
+}
+function keep(blob, ext) {
+  if (last) URL.revokeObjectURL(last.url);
+  last = { blob, url: URL.createObjectURL(blob), name: `cexy-${Date.now()}.${ext}` };
+  const el = document.createElement(blob.type.startsWith('video') ? 'video' : 'img');
+  el.src = last.url + (el.tagName === 'VIDEO' ? '#t=0.1' : ''); el.muted = true;
+  $('#thumb').replaceChildren(el);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function photo() {
+  busy = true;
+  let torch = false;
+  try {
+    for (let i = timer; i > 0; i--) { $('#count').textContent = i; await wait(1000); }
+    $('#count').textContent = '';
+    if (flash) {
+      if (caps().torch) { await track.applyConstraints({ advanced: [{ torch: true }] }); torch = true; }
+      else if (facing === 'user') $('#flash').style.opacity = 1;
+      else say('Flash tidak tersedia di browser ini.');
+      await wait(400);
+    }
+    let clip = null;
+    if (opt.sLive && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) {
+      say('LIVE, tahan HP sebentar', 0);
+      clip = liveClip();
+      await wait(1500);
+    }
+    click(); const c = await shot();
+    say('Menghaluskan foto', 0); await wait(30);
+    smooth(c);
+    $('#msg').style.display = 'none';
+    if (collage) {
+      const big = document.createElement('canvas'), x = big.getContext('2d');
+      big.width = c.width; big.height = c.height;
+      for (let i = 0; i < 4; i++) {
+        if (i) { say(`Kolase ${i + 1}/4`, 900); await wait(1000); draw(c); click(); }
+        x.drawImage(c, (i % 2) * c.width / 2, (i >> 1) * c.height / 2, c.width / 2, c.height / 2);
+      }
+      c.getContext('2d').drawImage(big, 0, 0);
+    }
+    $('#flash').style.opacity = 1; setTimeout(() => $('#flash').style.opacity = 0, 100);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .98));
+    const live = clip ? await clip : null;
+    keep(blob, 'jpg');
+    if (live) last.live = live;
+    if (clip) $('#msg').style.display = 'none';
+  } catch (e) { say('Gagal mengambil foto. Coba lagi.'); }
+  finally {
+    if (torch) track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+    busy = false;
+  }
+}
+// klip 3 detik: 1,5 detik sebelum dan sesudah foto diambil
+function liveClip() {
+  return new Promise(done => {
+    try {
+      const c = canvas(); draw(c);
+      const out = c.captureStream(30), parts = [];
+      const rc = new MediaRecorder(out);
+      let raf;
+      const loop = () => { draw(c); raf = requestAnimationFrame(loop); };
+      rc.ondataavailable = e => e.data.size && parts.push(e.data);
+      rc.onstop = () => { cancelAnimationFrame(raf); out.getTracks().forEach(t => t.stop()); done(new Blob(parts, { type: rc.mimeType })); };
+      loop(); rc.start();
+      setTimeout(() => rc.stop(), 3000);
+    } catch (e) { done(null); }
+  });
+}
+let ac;
+function click() {
+  if (!opt.sSound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'square'; o.frequency.value = 1400;
+    g.gain.setValueAtTime(.2, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .06);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .07);
+  } catch (e) {}
+}
+async function record() {
+  if (rec) return rec.stop();
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return say('Browser ini belum bisa merekam video.');
+  busy = true;
+  let mic = null;
+  try {
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { say('Mikrofon tidak diizinkan, video direkam tanpa suara.'); }
+    const c = canvas(); draw(c);
+    const out = c.captureStream(30);
+    if (mic) out.addTrack(mic.getAudioTracks()[0]);
+    const type = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const r = new MediaRecorder(out, { mimeType: type, videoBitsPerSecond: 16e6 });
+    const parts = [];
+    let raf, sec = 0;
+    const loop = () => { draw(c); raf = requestAnimationFrame(loop); };
+    const clock = setInterval(() => { sec++; say(`REC ${String(sec / 60 | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, 0); }, 1000);
+    r.ondataavailable = e => e.data.size && parts.push(e.data);
+    r.onstop = () => {
+      cancelAnimationFrame(raf); clearInterval(clock);
+      out.getTracks().forEach(t => t.stop());
+      keep(new Blob(parts, { type: r.mimeType || type }), (r.mimeType || type).includes('mp4') ? 'mp4' : 'webm');
+      rec = null; document.body.classList.remove('rec'); $('#msg').style.display = 'none';
+    };
+    loop(); r.start(); rec = r; document.body.classList.add('rec');
+  } catch (e) {
+    if (mic) mic.getTracks().forEach(t => t.stop());
+    say('Gagal merekam. Coba lagi.');
+  } finally { busy = false; }
+}
+$('#shutter').onclick = () => { if (!busy && v.videoWidth) mode === 'photo' ? photo() : record(); };
+document.querySelectorAll('#zoom button').forEach(b => b.onclick = () => setZoom(+b.dataset.z));
+$('#modeBtn').onclick = () => {
+  if (busy || rec) return;
+  mode = mode === 'photo' ? 'video' : 'photo';
+  document.body.classList.toggle('video', mode === 'video');
+  say(mode === 'video' ? 'Mode video' : 'Mode foto', 1200);
+};
+$('#flip').onclick = async () => {
+  if (busy || rec) return;
+  facing = facing === 'user' ? 'environment' : 'user';
+  busy = true; await start(); busy = false;
+};
+$('#flashBtn').onclick = () => { flash = !flash; $('#flashBtn').classList.toggle('on', flash); say(flash ? 'Flash nyala' : 'Flash mati', 1200); };
+function apply() {
+  ratio = +opt.sRatio; timer = +opt.sTimer;
+  $('#grid').style.display = opt.sGrid ? 'block' : 'none';
+  $('#timerBtn').classList.toggle('on', !!timer);
+  $('#ratioBtn').textContent = { '0.5625': '16:9', '0.75': '4:3', '1': '1:1' }[opt.sRatio];
+  $('#vig').style.display = opt.sVig ? 'block' : 'none';
+  $('#mark').style.display = opt.sMark ? 'block' : 'none';
+  $('#liveBtn').classList.toggle('on', opt.sLive);
+  for (const k in opt) { const el = $('#' + k); el[el.type === 'checkbox' ? 'checked' : 'value'] = opt[k]; }
+  try { localStorage.setItem('cexyCam2', JSON.stringify(opt)); } catch (e) {}
+  layout(); paint();
+}
+$('#liveBtn').onclick = () => { if (busy || rec) return; opt.sLive = !opt.sLive; apply(); };
+$('#done').onclick = async () => {
+  const old = opt.sRes;
+  for (const k in opt) { const el = $('#' + k); opt[k] = el.type === 'checkbox' ? el.checked : el.value; }
+  $('#set').style.display = 'none'; apply();
+  if (old !== opt.sRes) { busy = true; await start(); busy = false; }
+};
+$('#enter').onclick = () => { $('#gate').style.display = 'none'; layout(); start(); };
+$('#thumb').onclick = () => {
+  if (!last || rec) return;
+  const isVid = last.blob.type.startsWith('video');
+  const el = document.createElement(isVid ? 'video' : 'img');
+  el.src = last.url; if (isVid) { el.controls = true; el.playsInline = true; }
+  $('#media').replaceChildren(el);
+  $('#liveNav').style.display = last.live ? 'flex' : 'none';
+  if (last.live) {
+    const u = URL.createObjectURL(last.live);
+    $('#saveLive').href = u; $('#saveLive').download = last.name.replace('.jpg', last.live.type.includes('mp4') ? '-live.mp4' : '-live.webm');
+    $('#play').onclick = () => {
+      const m = document.createElement('video');
+      m.src = u; m.autoplay = true; m.playsInline = true; m.onended = () => $('#media').replaceChildren(el);
+      $('#media').replaceChildren(m);
+    };
+  }
+  $('#ai').style.display = isVid ? 'none' : '';
+  history.pushState(null, '');
+  $('#viewer').style.display = 'flex';
+};
+const shut = () => { $('#viewer').style.display = 'none'; $('#media').replaceChildren(); };
+$('#close').onclick = () => history.back();
+addEventListener('popstate', shut);
+const asFile = () => new File([last.blob], last.name, { type: last.blob.type.split(';')[0] });
+const canSend = f => !!(navigator.canShare && navigator.canShare({ files: [f] }));
+async function send(f) {
+  try { await navigator.share({ files: [f] }); }
+  catch (e) { if (e.name !== 'AbortError') say('Gagal membagikan. Coba Simpan.'); }
+}
+function download() {
+  const a = document.createElement('a');
+  a.href = last.url; a.download = last.name;
+  document.body.append(a); a.click(); a.remove();
+  say('Diunduh. Cek folder Download atau Galeri.', 5000);
+}
+$('#share').onclick = () => {
+  const f = asFile();
+  canSend(f) ? send(f) : say('Aplikasi ini belum mendukung bagikan. Buka lewat Chrome.', 5000);
+};
+$('#save').onclick = () => {
+  const f = asFile();
+  // iPhone: masuk Foto lewat menu bagikan
+  if (/iPhone|iPad/.test(navigator.userAgent) && canSend(f)) { say('Pilih Simpan Gambar atau Simpan Video.', 5000); send(f); }
+  else download();
+};
+addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (rec) rec.stop(); }
+  else if (track && track.readyState === 'ended') start();
+});
+// filter, menu, dan mode Pro
+const FX = { Asli: 'none', Malam: 'brightness(1.6) contrast(1.1)', Makanan: 'saturate(1.5) sepia(.15)', Penghalus: 'blur(1px) brightness(1.08)', Hitam: 'grayscale(1) contrast(1.2)' };
+let fxName = 'Asli', collage = false, param = null;
+function setFx(n) { fxName = n; v.style.filter = n === 'Asli' ? '' : FX[n]; $('[data-p=sce] small').textContent = n; say('Filter: ' + n, 1200); }
+const nextFx = () => { const k = Object.keys(FX); setFx(k[(k.indexOf(fxName) + 1) % k.length]); };
+const toggle = (k, label) => { opt[k] = !opt[k]; apply(); say(label + (opt[k] ? ' nyala' : ' mati'), 1200); };
+const MENU = [
+  ['Panorama', '&#9645;', () => say('Panorama belum tersedia di versi web.')],
+  ['Malam', '&#9790;', () => setFx('Malam')],
+  ['Makanan', '&#9832;&#xFE0E;', () => setFx('Makanan')],
+  ['Penghalus', '&#9711;', () => setFx('Penghalus')],
+  ['Perkecil', '&#8982;', () => setZoom(.5)],
+  ['Vinyet', '&#9635;', () => toggle('sVig', 'Vinyet')],
+  ['Kolase', '&#8862;', () => { collage = !collage; say(collage ? 'Kolase 4 foto nyala' : 'Kolase mati'); }],
+  ['Tanda air', '&#8779;', () => toggle('sMark', 'Tanda air')],
+  ['Kisi', '#', () => toggle('sGrid', 'Kisi')],
+  ['Suara rana', '&#9834;', () => toggle('sSound', 'Suara rana')],
+  ['Sentuh foto', '&#9758;&#xFE0E;', () => toggle('sTouch', 'Sentuh untuk memotret')],
+  ['Setelan', '&#9881;&#xFE0E;', () => $('#set').style.display = 'flex']
+];
+const menu = show => { $('#menu').style.display = show ? 'grid' : 'none'; $('#menuBtn').classList.toggle('on', show); };
+MENU.forEach(([name, icon, fn]) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<b>${icon}</b>${name}`;
+  b.onclick = () => { if (busy || rec) return; menu(false); fn(); };
+  $('#menu').append(b);
+});
+$('#menuBtn').onclick = () => menu($('#menu').style.display !== 'grid');
+$('#fxBtn').onclick = $('#bookBtn').onclick = nextFx;
+$('#timerBtn').onclick = () => { if (busy) return; opt.sTimer = { '0': '3', '3': '10', '10': '0' }[opt.sTimer]; apply(); say(timer ? `Timer ${timer} detik` : 'Timer mati', 1200); };
+$('#ratioBtn').onclick = () => { if (busy || rec) return; opt.sRatio = { '0.75': '0.5625', '0.5625': '1', '1': '0.75' }[opt.sRatio]; apply(); };
+$('#frame').onclick = () => { menu(false); if (opt.sTouch) $('#shutter').click(); };
+$('#proBtn').onclick = () => { const p = $('#pro'); p.hidden = !p.hidden; p.style.display = p.hidden ? 'none' : ''; $('#range').hidden = true; $('#proBtn').classList.toggle('on', !p.hidden); layout(); };
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => {
+  const k = b.dataset.p, rg = $('#range');
+  if (k === 'sce') return nextFx();
+  if (k === 'reset') {
+    rg.hidden = true; setFx('Asli');
+    document.querySelectorAll('#pro small').forEach((x, i) => x.textContent = i ? 'Auto' : 'Asli');
+    if (!busy && !rec) { busy = true; await start(); busy = false; }
+    return layout();
+  }
+  const c = caps()[k];
+  if (!c || c.max === undefined) return say('Pengaturan ini tidak didukung kamera atau browser HP ini.');
+  param = k; rg.min = c.min; rg.max = c.max; rg.step = c.step || 1;
+  rg.value = track.getSettings()[k] ?? c.min; rg.hidden = false; layout();
+});
+$('#range').oninput = async e => {
+  const n = +e.target.value, set = { [param]: n };
+  if (param === 'iso' || param === 'exposureTime') set.exposureMode = 'manual';
+  if (param === 'focusDistance') set.focusMode = 'manual';
+  if (param === 'colorTemperature') set.whiteBalanceMode = 'manual';
+  try {
+    await track.applyConstraints({ advanced: [set] });
+    const el = $(`#pro [data-p=${param}] small`); if (el) el.textContent = Math.round(n * 10) / 10;
+  } catch (err) { say('Nilai ini ditolak kamera.'); }
+};
+// AI HD: model kecil UpscalerJS yang berjalan di HP (butuh internet saat pertama kali)
+let upscaler, aiBusy = false;
+const load = src => new Promise((ok, no) => {
+  const el = document.createElement('script');
+  el.src = 'https://cdn.jsdelivr.net/npm/' + src; el.onload = ok; el.onerror = () => { el.remove(); no(); };
+  document.head.append(el);
+});
+$('#ai').onclick = async () => {
+  if (aiBusy || !last) return;
+  aiBusy = true;
+  const source = last;
+  try {
+    say('Menyiapkan AI', 0);
+    if (!upscaler) {
+      if (!window.tf) await load('@tensorflow/tfjs@4.11.0/dist/tf.min.js');
+      if (!window.DefaultUpscalerJSModel) await load('@upscalerjs/default-model@1.0.0/dist/umd/index.min.js');
+      if (!window.Upscaler) await load('upscaler@1.0.0/dist/browser/umd/upscaler.min.js');
+      upscaler = new Upscaler();
+    }
+    const img = await createImageBitmap(source.blob);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const t = await upscaler.upscale(c, {
+      output: 'tensor', patchSize: 64, padding: 6,
+      progress: n => say(`AI memproses ${Math.round(n * 100)}%`, 0)
+    });
+    const px = tf.tidy(() => t.clipByValue(0, 255).round().toInt());
+    const out = document.createElement('canvas');
+    out.height = px.shape[0]; out.width = px.shape[1];
+    await tf.browser.toPixels(px, out);
+    t.dispose(); px.dispose();
+    const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .97));
+    if (!blob || last !== source) throw new Error('batal');
+    keep(blob, 'jpg');
+    const el = document.createElement('img');
+    el.src = last.url;
+    if ($('#viewer').style.display === 'flex') { $('#media').replaceChildren(el); $('#liveNav').style.display = 'none'; }
+    say('Selesai. Tekan Simpan.');
+  } catch (e) {
+    say('AI gagal. Cek internet, foto asli tetap ada.', 5000);
+  } finally { aiBusy = false; }
+};
+apply();
+</script>
+</body>
+</html>
